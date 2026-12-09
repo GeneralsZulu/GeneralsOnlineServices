@@ -1081,6 +1081,7 @@ namespace GenOnlineService
 		private int m_RefCount = 0;
 		private readonly Queue<Int64> m_chatMessageTimestamps = new();
 		private Int64? m_lastChatRateLimitNoticeTimestamp;
+		public readonly SlidingWindowRateLimiter PlanRateLimiter = LobbyPlanRelay.CreateRateLimiter();
 
 		public void IncrementRefCount()
 		{
@@ -2908,7 +2909,9 @@ namespace GenOnlineService
 		MATCHMAKING_ACTION_SETUP_PROGRESS = 45,
 		MODERATION_NOTICE = 46,
 		MODERATION_COMMAND = 47,
-		MODERATION_COMMAND_RESULT = 48
+		MODERATION_COMMAND_RESULT = 48,
+		LOBBY_PLAN_FROM_CLIENT = 49,
+		LOBBY_PLAN_FROM_SERVER = 50
 	};
 
 	public static class UserPresence

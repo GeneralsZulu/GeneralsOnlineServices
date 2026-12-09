@@ -945,6 +945,43 @@ namespace GenOnlineService.Controllers
 						}
 					}
 				}
+				else if (msgID == EWebSocketMessageID.LOBBY_PLAN_FROM_CLIENT)
+				{
+					// Draw Plan strokes: relayed to the sender's teammates only, with a limit sized for live drawing
+					if (sourceUserSession.currentLobbyID == -1)
+					{
+						return;
+					}
+
+					WebSocketMessage_LobbyPlanInbound? planMessage =
+						JsonSerializer.Deserialize<WebSocketMessage_LobbyPlanInbound>(payload, JsonOpts);
+					if (planMessage == null || !LobbyPlanRelay.IsValidPayload(planMessage.data)
+						|| !sourceUserData.PlanRateLimiter.TryConsume(Environment.TickCount64))
+					{
+						return;
+					}
+
+					Lobby? planLobby = _lobbyManager.GetLobby(sourceUserSession.currentLobbyID);
+					if (planLobby == null)
+					{
+						return;
+					}
+
+					WebSocketMessage_LobbyPlanOutbound outboundPlan = new()
+					{
+						msg_id = (int)EWebSocketMessageID.LOBBY_PLAN_FROM_SERVER,
+						user_id = sourceUserSession.m_UserID,
+						data = planMessage.data
+					};
+					byte[] planBytes = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(outboundPlan));
+					foreach (LobbyMember recipient in LobbyPlanRelay.Recipients(planLobby.Members, sourceUserSession.m_UserID))
+					{
+						if (recipient.GetSession().TryGetTarget(out UserSession? planSession) && planSession != null)
+						{
+							planSession.QueueWebsocketSend(planBytes);
+						}
+					}
+				}
 				else if (msgID == EWebSocketMessageID.START_GAME_COUNTDOWN_STARTED)
 				{
 					// must be in a lobby
